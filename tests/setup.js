@@ -1,0 +1,1 @@
+globalThis.DOMParser = window.DOMParser;

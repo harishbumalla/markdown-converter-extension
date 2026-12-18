@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f8fa" />
+    <title>Markdown Converter</title>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Markdown Converter home">
+          <img src="/icons/icon-48.png" width="36" height="36" alt="" />
+          <span>Markdown Converter</span>
+        </a>
+        <span class="privacy-label"><span aria-hidden="true"></span> Files stay on your device</span>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">LOCAL DOCUMENT CONVERSION</p>
+        <h1 id="page-title">Your documents,<br class="mobile-break" /> in Markdown.</h1>
+        <p class="intro-copy">Convert documents in your browser. Markdown files download directly to your default Downloads folder.</p>
+      </section>
+
+      <section class="workspace" aria-label="Document conversion">
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose files or drop them here">
+          <div class="upload-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v4A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="drop-copy">
+            <h2>Drop files to get started</h2>
+            <p>or <button class="text-button" id="browse-button" type="button">browse your files</button></p>
+          </div>
+          <p class="format-hint">PDF · DOCX · PPTX · XLSX · XLS · HTML · CSV</p>
+          <input id="file-input" type="file" multiple accept=".pdf,.docx,.pptx,.xlsx,.xls,.html,.htm,.csv" hidden />
+        </div>
+
+        <div class="files-header">
+          <div class="file-count"><h2>Files</h2><span id="file-count">0</span></div>
+          <button class="clear-button" id="clear-button" type="button" disabled>Clear list</button>
+        </div>
+
+        <div class="empty-state" id="empty-state">
+          <span class="empty-icon" aria-hidden="true">↗</span>
+          <p>Your selected files will appear here</p>
+        </div>
+        <ul class="file-list" id="file-list" aria-live="polite"></ul>
+
+        <div class="conversion-footer">
+          <div class="progress-block">
+            <div class="progress-labels">
+              <span id="progress-label">Ready when you are</span>
+              <span id="progress-value">0%</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-label="Conversion progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-track">
+              <span id="progress-fill"></span>
+            </div>
+            <p class="summary" id="summary" aria-live="polite"></p>
+          </div>
+          <button class="convert-button" id="convert-button" type="button" disabled>
+            <span>Convert to Markdown</span>
+            <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 10h11m0 0-4-4m4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <p class="status-message" id="status-message" role="status" aria-live="polite"></p>
+      </section>
+
+      <footer class="page-footer">
+        <span>Private by design. No uploads, no account, no server.</span>
+        <span>Markdown Converter <span aria-hidden="true">·</span> v1.0</span>
+      </footer>
+    </main>
+    <script type="module" src="/src/js/app.js"></script>
+  </body>
+</html>
