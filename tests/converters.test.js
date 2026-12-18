@@ -25,6 +25,11 @@ describe("CSV conversion", () => {
   it("rejects empty CSV files", () => {
     expect(() => convertCsv("")).toThrow("empty");
   });
+
+  it("does not add a blank table row for a final record separator", () => {
+    expect(convertCsv("Name,Value\r\nAda,1\r\n")).toBe(convertCsv("Name,Value\r\nAda,1"));
+    expect(convertCsv("Name\nAda\n\n")).toContain("|  |");
+  });
 });
 
 describe("HTML conversion", () => {
