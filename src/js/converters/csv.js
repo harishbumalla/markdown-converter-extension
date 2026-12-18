@@ -13,6 +13,10 @@ export function convertCsv(text) {
     throw new Error(`CSV parsing failed on row ${firstError.row + 1}: ${firstError.message}`);
   }
   const rows = parsed.data;
+  // Papa Parse represents a final record separator as an additional empty row.
+  if (/(?:\r\n|\r|\n)$/.test(source) && rows.at(-1)?.length === 1 && rows.at(-1)[0] === "") {
+    rows.pop();
+  }
   if (!rows.length || (rows.length === 1 && rows[0].every((cell) => cell === ""))) {
     throw new Error("The CSV file is empty.");
   }

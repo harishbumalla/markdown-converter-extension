@@ -205,10 +205,11 @@ async function convertBatch() {
 
 elements.browseButton.addEventListener("click", () => elements.fileInput.click());
 elements.dropzone.addEventListener("click", (event) => {
-  if (event.target.closest("button")) return;
+  if (event.target === elements.fileInput || event.target.closest("button")) return;
   elements.fileInput.click();
 });
 elements.dropzone.addEventListener("keydown", (event) => {
+  if (event.target !== elements.dropzone) return;
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
     elements.fileInput.click();
