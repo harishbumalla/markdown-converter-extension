@@ -2,8 +2,6 @@
 
 Markdown Converter is a privacy-focused Manifest V3 Chrome extension that converts common office and web documents into Markdown locally. Version 2.0 adds a compact toolbar popup, persistent job and history records, and a background processing document while preserving the original converter modules.
 
-> **Screenshots:** No Chrome screenshots are included. A real browser capture was not available during this release work; mock screenshots are intentionally not used.
-
 ## Features
 
 - Convert multiple documents and track per-file status and overall progress.
