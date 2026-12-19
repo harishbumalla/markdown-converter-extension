@@ -1,110 +1,39 @@
 import { convertFile } from "./converters/index.js";
-import {
-  createHistoryEntry,
-  deleteBinary,
-  getBinary,
-  listJobs,
-  pruneHistory,
-  putBinary,
-  readSettings,
-  saveHistory,
-  saveJob
-} from "./utils/storage.js";
+import { deleteBinary, getBinary, putBinary } from "./utils/storage.js";
 
 let processing = false;
 let stopAfterCurrent = false;
 
-async function updateHistory(job, changes) {
-  if (!job.historyId) return;
-  const key = `history:${job.historyId}`;
-  const history = (await chrome.storage.local.get(key))[key];
-  if (history) await saveHistory({ ...history, ...changes });
+async function requestBackground(type, details = {}) {
+  const response = await chrome.runtime.sendMessage({
+    target: "background",
+    type,
+    ...details
+  });
+  if (response?.error) throw new Error(response.error);
+  if (!response) throw new Error("The background service worker did not respond.");
+  return response.result;
 }
 
-async function waitForDownload(downloadId) {
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const finish = (error, item) => {
-      if (settled) return;
-      settled = true;
-      chrome.downloads.onChanged.removeListener(onChanged);
-      if (error) reject(error);
-      else resolve(item);
-    };
-    const onChanged = (delta) => {
-      if (delta.id !== downloadId || !["complete", "interrupted"].includes(delta.state?.current)) return;
-      chrome.downloads.search({ id: downloadId })
-        .then(([item]) => item?.state === "complete"
-          ? finish(null, item)
-          : finish(new Error(item?.error || "Chrome interrupted the download.")))
-        .catch(finish);
-    };
-    chrome.downloads.onChanged.addListener(onChanged);
-    chrome.downloads.search({ id: downloadId }).then(([item]) => {
-      if (!item) finish(new Error("Chrome could not verify the download."));
-      else if (item.state === "complete") finish(null, item);
-      else if (item.state === "interrupted") finish(new Error(item.error || "Chrome interrupted the download."));
-    }).catch(finish);
-  });
+const listJobs = () => requestBackground("OFFSCREEN_LIST_JOBS");
+const saveJob = (job) => requestBackground("OFFSCREEN_SAVE_JOB", { job });
+const readSettings = () => requestBackground("OFFSCREEN_READ_SETTINGS");
+const saveHistory = (entry) => requestBackground("OFFSCREEN_SAVE_HISTORY", { entry });
+const createHistoryEntry = (job, status, downloadStatus, error) =>
+  requestBackground("OFFSCREEN_CREATE_HISTORY", { job, status, downloadStatus, error });
+const pruneHistory = (retentionDays) =>
+  requestBackground("OFFSCREEN_PRUNE_HISTORY", { retentionDays });
+
+async function updateHistory(job, changes) {
+  if (!job.historyId) return;
+  const history = await requestBackground("OFFSCREEN_GET_HISTORY", { id: job.historyId });
+  if (history) await saveHistory({ ...history, ...changes });
 }
 
 async function downloadAndTrack(job, blob, createHistory) {
   const url = URL.createObjectURL(blob);
   try {
-    const downloadId = await chrome.downloads.download({
-      url,
-      filename: job.outputFilename || `${job.filename}.md`,
-      saveAs: false,
-      conflictAction: "uniquify"
-    });
-    job.downloadId = downloadId;
-    job.status = "Downloading";
-    job.downloadStatus = "In progress";
-    await saveJob(job);
-    if (createHistory) {
-      const history = await createHistoryEntry(job, "Downloading", "In progress");
-      job.historyId = history.id;
-    }
-    await saveJob(job);
-    await updateHistory(job, { status: "Downloading", downloadStatus: "In progress", downloadId });
-
-    const item = await waitForDownload(downloadId);
-    job.status = "Saved";
-    job.downloadStatus = "Complete";
-    job.outputFilename = item.filename;
-    job.error = "";
-    job.sourceAvailable = false;
-    job.outputAvailable = false;
-    await saveJob(job);
-    await updateHistory(job, {
-      status: "Saved",
-      downloadStatus: "Complete",
-      outputFilename: item.filename,
-      downloadId,
-      error: "",
-      outputAvailable: false
-    });
-    await deleteBinary(job.id);
-    await deleteBinary(`output:${job.id}`);
-    return true;
-  } catch (error) {
-    job.status = "Failed";
-    job.downloadStatus = job.downloadId ? "Interrupted" : "Not started";
-    job.error = error instanceof Error ? error.message : "Chrome could not save the Markdown file.";
-    await saveJob(job);
-    if (createHistory && !job.historyId) {
-      const history = await createHistoryEntry(job, "Failed", job.downloadStatus, job.error);
-      job.historyId = history.id;
-    }
-    await saveJob(job);
-    await updateHistory(job, {
-      status: "Failed",
-      downloadStatus: job.downloadStatus,
-      downloadId: job.downloadId ?? null,
-      error: job.error,
-      outputAvailable: Boolean(job.outputAvailable)
-    });
-    return false;
+    return await requestBackground("OFFSCREEN_DOWNLOAD", { job, url, createHistory });
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -226,12 +155,6 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   return false;
-});
-
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && Object.values(changes).some((change) => change.newValue?.status === "Queued")) {
-    runQueue().catch((error) => console.error("Could not process newly queued files:", error));
-  }
 });
 
 runQueue().catch((error) => console.error("Could not resume saved conversions:", error));
