@@ -57,6 +57,13 @@ async function processJob(job) {
   job.outputFilename = `${job.filename}.md`;
   const output = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
   const settings = await readSettings();
+  if (settings.clipboardCopy) {
+    try {
+      await navigator.clipboard.writeText(markdown);
+    } catch (error) {
+      console.error("Could not copy converted Markdown to the clipboard:", error);
+    }
+  }
   if (settings.automaticDownloads) {
     return downloadAndTrack(job, output, true);
   }

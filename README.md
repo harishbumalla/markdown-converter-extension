@@ -12,7 +12,7 @@ Markdown Converter is a privacy-focused Manifest V3 Chrome extension that conver
 - Cancel queued work, remove individual entries, and clear completed work.
 - Use an offscreen processing document and persist queued-job metadata independently of the popup. Popup-close and restart recovery are implemented but still require manual verification in Chrome.
 - Search and filter persistent local history by filename, status, and format.
-- Choose dark, light, or system theme; configure notifications, automatic downloads, history retention, and clipboard importing.
+- Choose dark, light, or system theme; configure notifications, automatic downloads, history retention, clipboard importing, and automatic copying of converted Markdown.
 - Download Markdown directly to Chrome's default Downloads folder without a save dialog. Existing names are not overwritten.
 - Process files locally with bundled libraries. No account, server, or document upload.
 
@@ -39,9 +39,9 @@ Clipboard access is based on the browser's paste event (`clipboardData.files` an
 
 Document conversion runs locally in an extension offscreen document; the background service worker handles Chrome storage and download APIs. The popup is not the owner of the queue, so closing it does not stop active work. Chrome must remain open; work cannot continue while Chrome or the computer is shut down. Persisted queued jobs resume when the extension starts again.
 
-Job metadata, settings, history, and download identifiers are stored in `chrome.storage.local`. Source files are held in extension IndexedDB while queued and retained after a failure for retry, subject to a combined 100 MiB cap. Successfully converted originals are removed. If automatic downloads are disabled, the generated Markdown is retained locally until downloaded or cleared. History keeps filenames, format, size, date, status, output filename, download metadata, and failure details; it does not store document contents. History expires according to the selected 30-, 90- (default), or 365-day retention and is capped at 500 entries. Clear history is available in both History and Settings.
+Job metadata, settings, history, and download identifiers are stored in `chrome.storage.local`. Source files are held in extension IndexedDB while queued and retained after a failure for retry, subject to a combined 100 MiB cap. Successfully converted originals are removed. If automatic downloads are disabled, the generated Markdown is retained locally until downloaded or cleared. Automatic clipboard copying is enabled by default and can be turned off in Settings; each completed conversion replaces the clipboard contents, so a batch leaves its last converted file there. History keeps filenames, format, size, date, status, output filename, download metadata, and failure details; it does not store document contents. History expires according to the selected 30-, 90- (default), or 365-day retention and is capped at 500 entries. Clear history is available in both History and Settings.
 
-The extension requests only `downloads`, `storage`, `offscreen`, and `notifications`. It has no network permission. Notifications can be disabled in Settings.
+The extension requests only `downloads`, `storage`, `offscreen`, `notifications`, and `clipboardWrite`. It has no network permission. Notifications and automatic clipboard copying can be disabled in Settings.
 
 ## Downloads
 
@@ -75,7 +75,7 @@ npm run package
 2. Select individual ready files if needed, then choose **Convert selected** or **Convert all**.
 3. The offscreen processor is intended to keep work independent of the popup while Chrome is running; verify this lifecycle in Chrome before relying on it.
 4. Review completed, failed, and pending downloads in the popup or History tab.
-5. In Settings, change the theme, notification preference, download behavior, history retention, or clipboard import preference.
+5. In Settings, change the theme, notification preference, download behavior, history retention, clipboard import preference, or automatic Markdown clipboard copying.
 
 When automatic downloads are disabled, conversion results remain in extension storage until you choose **Download** in History. Failed source files remain available for retry until removed; pending data and failed files can be removed from the Convert tab.
 
