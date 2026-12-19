@@ -1,6 +1,7 @@
 import * as pdfjsLib from "pdfjs-dist/build/pdf.mjs";
 import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import { normalizeMarkdown } from "../utils/markdown.js";
+import { ensurePromiseWithResolvers } from "../utils/promise.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -37,6 +38,7 @@ function extractPageText(items) {
 }
 
 export async function convertPdf(arrayBuffer) {
+  ensurePromiseWithResolvers();
   const document = await pdfjsLib.getDocument({ data: new Uint8Array(arrayBuffer) }).promise;
   const pages = [];
   try {

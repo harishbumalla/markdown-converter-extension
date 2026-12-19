@@ -1,117 +1,123 @@
 # Markdown Converter
 
-Convert common office and web documents into readable Markdown without sending files anywhere. Markdown Converter is a Manifest V3 Chrome extension that processes documents on your device and downloads each `.md` result through Chrome.
+Markdown Converter is a privacy-focused Manifest V3 Chrome extension that converts common office and web documents into Markdown locally. Version 2.0 adds a compact toolbar popup, persistent job and history records, and a background processing document while preserving the original converter modules.
 
-> **Screenshots:** No product screenshots are published yet. The interface preview is not represented by mock images.
+> **Screenshots:** No Chrome screenshots are included. A real browser capture was not available during this release work; mock screenshots are intentionally not used.
 
 ## Features
 
-- Convert multiple files in one batch, with per-file status and overall progress.
-- Add files with the picker or drag and drop; repeated selections are skipped.
-- Download results automatically to Chrome's default Downloads folder.
-- Preserve source filenames by appending `.md`; Chrome safely uniquifies existing names.
-- Convert entirely in the browser. No Python, local server, account, or remote document upload.
-- Responsive interface with automatic light/dark theme support.
-- Keep processing after an individual file fails and show a final success/failure summary.
+- Convert multiple documents and track per-file status and overall progress.
+- Paste file objects with **Ctrl + V** where the browser exposes them; use drag-and-drop or **Add files** otherwise.
+- Convert all ready files or only selected files; retry failed conversions when the source is retained.
+- Cancel queued work, remove individual entries, and clear completed work.
+- Use an offscreen processing document and persist queued-job metadata independently of the popup. Popup-close and restart recovery are implemented but still require manual verification in Chrome.
+- Search and filter persistent local history by filename, status, and format.
+- Choose dark, light, or system theme; configure notifications, automatic downloads, history retention, and clipboard importing.
+- Download Markdown directly to Chrome's default Downloads folder without a save dialog. Existing names are not overwritten.
+- Process files locally with bundled libraries. No account, server, or document upload.
+
+## Clipboard importing
+
+1. Copy one or more files in the file manager.
+2. Open the extension popup, focus the paste area if needed, and press **Ctrl + V**.
+3. If the event includes actual file objects, supported files are added to the queue.
+
+Clipboard access is based on the browser's paste event (`clipboardData.files` and file items); filenames or text paths are never treated as document contents. Browsers and operating systems do not consistently expose file-manager clipboard data as file objects. In particular, Windows File Explorer behavior was not verified on a real Chrome installation for this release. If the popup reports that file objects are unavailable, drag the files into the popup or use **Add files**.
 
 ## Supported formats
 
 | Input | Conversion |
 | --- | --- |
-| PDF | Extractable text in page order, with page headings. Scanned pages are clearly marked; OCR is not included. |
-| DOCX | Headings, paragraphs, lists, hyperlinks, and tables via Mammoth HTML conversion and Markdown formatting. |
+| PDF | Extractable text in page order, with page headings. Scanned pages are identified; OCR is not included. |
+| DOCX | Headings, paragraphs, lists, hyperlinks, and tables via Mammoth and Markdown formatting. |
 | PPTX | Slides in presentation order, title and text shapes, and tables. |
-| XLSX, XLS | One section per worksheet with a Markdown table. |
+| XLSX, XLS | One section per worksheet with a Markdown table; empty sheets are identified. |
 | HTML | Headings, paragraphs, links, lists, and tables. |
 | CSV | Quoted fields and rows rendered as an escaped Markdown table. |
 
-## Technologies
+## Storage and privacy
 
-- Chrome Extensions Manifest V3, JavaScript, HTML, and CSS
-- [PDF.js](https://github.com/mozilla/pdf.js), [Mammoth](https://github.com/mwilliamson/mammoth.js), [SheetJS](https://github.com/SheetJS/sheetjs), [JSZip](https://github.com/Stuk/jszip)
-- [Turndown](https://github.com/mixmark-io/turndown) with its GFM plugin, [Papa Parse](https://github.com/mholt/PapaParse)
-- Vite for local dependency bundling and Vitest with jsdom for converter tests
+Document conversion runs locally in an extension offscreen document. The popup is not the owner of the queue, so closing it does not stop active work. Chrome must remain open; work cannot continue while Chrome or the computer is shut down. Persisted queued jobs resume when the extension starts again.
 
-All executable dependencies are bundled into the extension at build time; it does not fetch scripts from a CDN.
+Job metadata, settings, history, and download identifiers are stored in `chrome.storage.local`. Source files are held in extension IndexedDB while queued and retained after a failure for retry, subject to a combined 100 MiB cap. Successfully converted originals are removed. If automatic downloads are disabled, the generated Markdown is retained locally until downloaded or cleared. History keeps filenames, format, size, date, status, output filename, download metadata, and failure details; it does not store document contents. History expires according to the selected 30-, 90- (default), or 365-day retention and is capped at 500 entries. Clear history is available in both History and Settings.
 
-## Requirements
+The extension requests only `downloads`, `storage`, `offscreen`, and `notifications`. It has no network permission. Notifications can be disabled in Settings.
 
-- Google Chrome 109 or later
-- Node.js 20 or later and npm, only if building from source
+## Downloads
 
-## Install from a release ZIP
+The generated filename appends `.md` to the complete source filename (for example, `report.docx.md`). `chrome.downloads.download()` uses `saveAs: false` and `conflictAction: "uniquify"` so Chrome writes to its default Downloads location without overwriting an existing file. The extension records **Saved** only after Chrome reports completion. Interrupted downloads are recorded as failures.
+
+## Installation
+
+### From a release ZIP
 
 1. Download and extract `markdown-converter-extension.zip`.
-2. Open `chrome://extensions` in Chrome.
-3. Enable **Developer mode**.
-4. Choose **Load unpacked** and select the extracted extension directory (the directory containing `manifest.json`).
-5. Pin Markdown Converter if desired, then select its toolbar icon to open the full-page converter.
+2. Open `chrome://extensions` and enable **Developer mode**.
+3. Select **Load unpacked** and choose the extracted directory containing `manifest.json`.
+4. Pin Markdown Converter and open it from the toolbar.
 
-The ZIP is also generated locally by `npm run package` and saved to `release/markdown-converter-extension.zip`.
+### Build from source
 
-## Build from source
+Requirements: Google Chrome 116 or later to run the extension; Node.js 20 or later and npm to build it.
 
 ```sh
 npm ci
 npm test
+npm run build
 npm run package
 ```
 
-`npm run build` creates the unpacked extension in the ignored `dist/` directory. Load that directory with **Load unpacked**. `npm run package` builds it and creates the distributable ZIP under `release/`.
+`npm run build` creates the unpacked extension in `dist/`. Load that directory with **Load unpacked**. `npm run package` creates `release/markdown-converter-extension.zip`; the archive contains the production build and third-party license notices, with `manifest.json` at its root.
 
 ## Usage
 
-1. Open Markdown Converter from its Chrome toolbar icon.
-2. Choose **browse your files** or drop documents in the upload area.
-3. Check the file list and select **Convert to Markdown**.
-4. Follow per-file statuses and the progress bar. Chrome downloads each successfully converted Markdown file to its default Downloads folder; no output folder is requested.
+1. Open the toolbar popup and paste, drag in, or add supported files.
+2. Select individual ready files if needed, then choose **Convert selected** or **Convert all**.
+3. The offscreen processor is intended to keep work independent of the popup while Chrome is running; verify this lifecycle in Chrome before relying on it.
+4. Review completed, failed, and pending downloads in the popup or History tab.
+5. In Settings, change the theme, notification preference, download behavior, history retention, or clipboard import preference.
 
-The generated names retain the full original extension, for example `document.pdf.md`. If that name already exists, Chrome's `uniquify` conflict handling chooses a distinct name instead of overwriting it. Saved status is shown only after Chrome reports the download as complete.
+When automatic downloads are disabled, conversion results remain in extension storage until you choose **Download** in History. Failed source files remain available for retry until removed; pending data and failed files can be removed from the Convert tab.
 
 ## Project structure
 
 ```text
-public/                 Manifest, toolbar background handler, and PNG icons
-src/css/                Responsive interface and theme styles
-src/js/app.js           File list, batch state, progress, and downloads
-src/js/converters/      PDF, DOCX, PPTX, Excel, HTML, and CSV converters
-src/js/utils/           Markdown table and XML helpers
-tests/                  Focused format conversion tests
-scripts/                Distributable ZIP packaging
-index.html              Extension page
-release/                Generated distributable ZIP
+public/                  Manifest and extension icons
+src/css/                 Popup theme and layout
+src/js/app.js            Popup tabs, file management, history, and settings
+src/js/background.js     MV3 service worker and offscreen lifecycle
+src/js/offscreen.js      Persistent conversion queue and download tracking
+src/js/converters/       PDF, DOCX, PPTX, Excel, HTML, and CSV converters
+src/js/utils/            Markdown, file-import, and local-storage helpers
+tests/                   Converter regression and file-import helper tests
+scripts/                 Production ZIP packaging
+index.html               Toolbar popup and options page
+offscreen.html           Background conversion document
+CHANGELOG.md             Version history
 ```
 
 ## Conversion limitations
 
-- PDF text extraction follows the document's text layer. Image-only/scanned pages are identified, but OCR, layout reconstruction, and image extraction are not provided. Complex multi-column layouts may not read in visual order.
-- DOCX is converted through Mammoth's semantic HTML representation. Highly specialized Word layout, embedded media, tracked changes, and some rich formatting may not map exactly to Markdown; conversion warnings are included in output when Mammoth reports them.
-- PPTX extracts slide text in shape order and tabular cell text. Charts, notes, images, animations, and complex visual layout are not converted. Speaker notes are excluded.
-- Excel output uses displayed cell values; formulas are not preserved as formulas, and charts, formatting, and merged-cell layout are not reproduced.
-- HTML and CSV are converted as text and tables; CSS styling and non-tabular layout are not retained.
-- Password-protected, corrupt, unsupported, or empty files fail individually. The remaining files in the batch continue.
-- Large or unusually complex files can take longer and require memory proportional to their size. Conversions run sequentially to limit resource usage.
-- Chrome may display its own download warnings or policy controls. The extension requests no output-directory choice and uses Chrome's default download location.
+- PDF extraction uses the document text layer; there is no OCR, image extraction, or full page-layout reconstruction. Multi-column reading order may vary.
+- DOCX is converted from Mammoth's semantic HTML. Specialized layouts, embedded media, tracked changes, and some rich formatting may not map exactly.
+- PPTX extracts slide text and tables. Charts, notes, images, animations, and complex layout are not converted.
+- Excel output uses displayed cell values; formulas, formatting, charts, and merged-cell layout are not preserved.
+- HTML styling and non-tabular layout are not retained.
+- Password-protected, corrupt, unsupported, or empty files fail individually; other queued files continue.
+- Large or complex files require memory proportional to their size. Files are converted sequentially.
+- Closing Chrome stops active processing. The implementation persists queued work and attempts recovery at the next extension start, but popup-close, service-worker-restart, and browser-restart recovery have not been verified in a live Chrome session. The currently converting file may need to run again.
+- Actual Windows Explorer clipboard support, browser popup behavior, notification delivery, and Chrome download integration require manual verification in Chrome and were not exercised by the automated test suite.
 
-## Verification status
+## Testing and verification
 
-The converter unit tests cover generated samples for PDF, DOCX, PPTX, XLSX, HTML, and CSV. The production build and ZIP packaging have been checked. The Chrome UI and actual `chrome.downloads` integration were not verified in the development environment; install the unpacked `dist/` build in Chrome Developer mode and test the download workflow before release.
+The Vitest suite exercises PDF, DOCX, PPTX, XLSX, XLS, HTML, and CSV conversion using generated samples, plus pure file-import helper behavior (file-object extraction, empty/text-only clipboard data, extension recognition, and duplicate identity). CI runs `npm ci`, `npm test`, `npm run build`, and `npm run package`, then checks that the ZIP was created.
 
-## Privacy and security
-
-Documents are read and converted locally by bundled JavaScript libraries. The extension has only the `downloads` permission, used to save Markdown results. It has no network permission, does not upload documents, does not use a server, and stores no document content. Files are downloaded with `saveAs: false`; duplicate output names are handled by Chrome's non-overwriting `uniquify` behavior.
-
-## Future improvements
-
-- OCR for scanned PDFs
-- Better fidelity for complex slide layouts and embedded media
-- Optional conversion previews and richer layout diagnostics
-- Browser-level integration tests covering Chrome's download manager
+The tests do not simulate Windows Explorer's native clipboard or Chrome's real extension lifecycle/download manager. Install the unpacked build in Chrome to verify toolbar behavior, clipboard file objects, popup closure/reopen, restart recovery, and completed downloads before publishing a release.
 
 ## Contributing
 
-Issues and pull requests are welcome. For changes to converters, include a small local fixture or generated sample and a focused regression test. Run `npm ci`, `npm test`, and `npm run build` before submitting. Do not commit private documents, generated test data containing personal information, secrets, or `node_modules/`.
+Issues and pull requests are welcome. Converter changes should include a focused regression test using a small generated or synthetic input. Run `npm ci`, `npm test`, `npm run build`, and `npm run package` before submitting. Do not commit private documents, personal test data, secrets, or `node_modules/`.
 
 ## License
 
-This project is distributed under the MIT License; see [LICENSE](LICENSE). Third-party libraries retain their own license terms and notices.
+This project is distributed under the MIT License; see [LICENSE](LICENSE). Third-party libraries retain their own license terms; production packaging includes third-party notices.

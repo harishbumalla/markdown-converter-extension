@@ -1,17 +1,22 @@
 {
   "manifest_version": 3,
   "name": "Markdown Converter",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Convert PDF, Word, PowerPoint, Excel, HTML, and CSV files into Markdown locally.",
-  "minimum_chrome_version": "109",
+  "minimum_chrome_version": "116",
   "permissions": [
-    "downloads"
+    "downloads",
+    "storage",
+    "offscreen",
+    "notifications"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "action": {
     "default_title": "Open Markdown Converter",
+    "default_popup": "index.html",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"
