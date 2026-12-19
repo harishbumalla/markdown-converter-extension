@@ -1,4 +1,5 @@
 import { convertFile } from "./converters/index.js";
+import { copyMarkdownToClipboard } from "./utils/clipboard.js";
 import { deleteBinary, getBinary, putBinary } from "./utils/storage.js";
 
 let processing = false;
@@ -57,10 +58,13 @@ async function processJob(job) {
   job.outputFilename = `${job.filename}.md`;
   const output = new Blob([markdown], { type: "text/markdown;charset=utf-8" });
   const settings = await readSettings();
+  job.clipboardStatus = "";
   if (settings.clipboardCopy) {
     try {
-      await navigator.clipboard.writeText(markdown);
+      copyMarkdownToClipboard(markdown);
+      job.clipboardStatus = "Copied to clipboard";
     } catch (error) {
+      job.clipboardStatus = "Clipboard copy failed";
       console.error("Could not copy converted Markdown to the clipboard:", error);
     }
   }

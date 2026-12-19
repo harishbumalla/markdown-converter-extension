@@ -127,7 +127,7 @@ function renderJobs() {
     name.title = job.filename;
     const meta = document.createElement("p");
     meta.className = "file-meta";
-    meta.textContent = `${formatBytes(job.size)} · ${job.extension.slice(1).toUpperCase()}${job.error ? ` · ${job.error}` : ""}`;
+    meta.textContent = `${formatBytes(job.size)} · ${job.extension.slice(1).toUpperCase()}${job.clipboardStatus ? ` · ${job.clipboardStatus}` : ""}${job.error ? ` · ${job.error}` : ""}`;
     meta.title = job.error || meta.textContent;
     details.append(name, meta);
 
@@ -194,7 +194,7 @@ function renderHistory() {
     title.title = entry.filename;
     const meta = document.createElement("p");
     meta.className = "history-meta";
-    meta.textContent = `${new Date(entry.timestamp).toLocaleString()} · ${formatBytes(entry.size)} · ${entry.extension.slice(1).toUpperCase()}${entry.downloadStatus ? ` · ${entry.downloadStatus}` : ""}${entry.outputFilename ? ` · ${entry.outputFilename}` : ""}${entry.error ? ` · ${entry.error}` : ""}`;
+    meta.textContent = `${new Date(entry.timestamp).toLocaleString()} · ${formatBytes(entry.size)} · ${entry.extension.slice(1).toUpperCase()}${entry.downloadStatus ? ` · ${entry.downloadStatus}` : ""}${entry.clipboardStatus ? ` · ${entry.clipboardStatus}` : ""}${entry.outputFilename ? ` · ${entry.outputFilename}` : ""}${entry.error ? ` · ${entry.error}` : ""}`;
     meta.title = entry.error || meta.textContent;
     details.append(title, meta);
 

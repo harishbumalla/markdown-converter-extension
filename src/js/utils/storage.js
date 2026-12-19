@@ -113,6 +113,7 @@ export function createHistoryEntry(job, status, downloadStatus, error = "") {
     downloadStatus,
     outputFilename: job.outputFilename || "",
     outputAvailable: Boolean(job.outputAvailable),
+    clipboardStatus: job.clipboardStatus || "",
     downloadId: job.downloadId ?? null,
     error,
     sourceAvailable: status === "Failed" && Boolean(job.sourceAvailable)
