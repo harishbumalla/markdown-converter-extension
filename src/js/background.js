@@ -32,8 +32,8 @@ async function ensureOffscreenDocument() {
   if (!creatingOffscreen) {
     creatingOffscreen = chrome.offscreen.createDocument({
       url: OFFSCREEN_URL,
-      reasons: ["BLOBS", "DOM_PARSER"],
-      justification: "Convert local documents using DOM-based libraries and create Markdown downloads."
+      reasons: ["BLOBS", "DOM_PARSER", "CLIPBOARD"],
+      justification: "Convert local documents using DOM-based libraries, copy Markdown to the clipboard, and create downloads."
     }).finally(() => { creatingOffscreen = undefined; });
   }
   await creatingOffscreen;

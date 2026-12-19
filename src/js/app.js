@@ -25,6 +25,7 @@ const elements = {
   clearCompletedButton: document.querySelector("#clear-completed-button"),
   clearHistoryButton: document.querySelector("#clear-history-button"),
   clearListButton: document.querySelector("#clear-list-button"),
+  clipboardCopySetting: document.querySelector("#clipboard-copy-setting"),
   clipboardSetting: document.querySelector("#clipboard-setting"),
   convertAllButton: document.querySelector("#convert-all-button"),
   convertSelectedButton: document.querySelector("#convert-selected-button"),
@@ -264,6 +265,7 @@ function applySettings() {
   elements.autoDownloadSetting.checked = settings.automaticDownloads;
   elements.retentionSetting.value = String(settings.historyRetentionDays);
   elements.clipboardSetting.checked = settings.clipboardImport;
+  elements.clipboardCopySetting.checked = settings.clipboardCopy;
 }
 
 function handleSettingsChange(changes) {
@@ -489,6 +491,7 @@ elements.notificationsSetting.addEventListener("change", () => handleSettingsCha
 elements.autoDownloadSetting.addEventListener("change", () => handleSettingsChange({ automaticDownloads: elements.autoDownloadSetting.checked }));
 elements.retentionSetting.addEventListener("change", () => handleSettingsChange({ historyRetentionDays: Number(elements.retentionSetting.value) }));
 elements.clipboardSetting.addEventListener("change", () => handleSettingsChange({ clipboardImport: elements.clipboardSetting.checked }));
+elements.clipboardCopySetting.addEventListener("change", () => handleSettingsChange({ clipboardCopy: elements.clipboardCopySetting.checked }));
 elements.settingsShortcut.addEventListener("click", () => switchTab(2));
 tabs.forEach(({ button }, index) => button.addEventListener("click", () => switchTab(index)));
 

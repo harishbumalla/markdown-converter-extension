@@ -6,7 +6,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   notifications: true,
   automaticDownloads: true,
   historyRetentionDays: 90,
-  clipboardImport: true
+  clipboardImport: true,
+  clipboardCopy: true
 });
 export const MAX_SOURCE_BYTES = 100 * 1024 * 1024;
 export const MAX_HISTORY_ITEMS = 500;
