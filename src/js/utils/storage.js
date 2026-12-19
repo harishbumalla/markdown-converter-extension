@@ -93,7 +93,7 @@ export async function pruneHistory(retentionDays) {
   const entries = await listHistory();
   const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
   const expired = entries.filter((entry) => entry.timestamp < cutoff);
-  const excess = entries.slice(0, Math.max(0, entries.length - MAX_HISTORY_ITEMS));
+  const excess = entries.slice(MAX_HISTORY_ITEMS);
   const removeIds = new Set([...expired, ...excess].map((entry) => entry.id));
   if (removeIds.size) {
     await chrome.storage.local.remove([...removeIds].map((id) => `${HISTORY_PREFIX}${id}`));

@@ -8,7 +8,7 @@ export function escapeTableCell(value) {
 
 export function rowsToMarkdownTable(rows) {
   const normalized = rows.map((row) => row.map(escapeTableCell));
-  const columns = Math.max(0, ...normalized.map((row) => row.length));
+  const columns = normalized.reduce((maximum, row) => Math.max(maximum, row.length), 0);
   if (columns === 0) return "";
 
   const padded = normalized.map((row) => [...row, ...Array(columns - row.length).fill("")]);

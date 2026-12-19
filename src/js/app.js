@@ -387,7 +387,7 @@ async function requestBackground(type, details = {}) {
 async function requestDownload(jobId) {
   try {
     await requestBackground("DOWNLOAD_OUTPUT", { jobId });
-    showStatus("Download started. Chrome will save it to your Downloads folder.", "success");
+    showStatus("Markdown download completed.", "success");
   } catch (error) {
     showStatus(error instanceof Error ? error.message : "Could not start the download.", "error");
   }

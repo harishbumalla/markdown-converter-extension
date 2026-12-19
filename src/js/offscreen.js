@@ -138,8 +138,12 @@ async function downloadPendingOutput(jobId) {
   job.downloadId = null;
   job.error = "";
   const settings = await readSettings();
-  await downloadAndTrack(job, output, false);
+  const saved = await downloadAndTrack(job, output, false);
   await pruneHistory(settings.historyRetentionDays);
+  if (!saved) {
+    const updated = (await listJobs()).find((entry) => entry.id === job.id);
+    throw new Error(updated?.error || "Chrome could not save the Markdown file.");
+  }
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {

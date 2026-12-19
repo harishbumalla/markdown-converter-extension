@@ -41,7 +41,9 @@ async function ensureOffscreenDocument() {
 
 async function sendToOffscreen(message) {
   await ensureOffscreenDocument();
-  return chrome.runtime.sendMessage({ ...message, target: "offscreen" });
+  const response = await chrome.runtime.sendMessage({ ...message, target: "offscreen" });
+  if (response?.error) throw new Error(response.error);
+  return response;
 }
 
 async function updateHistory(job, updates) {
