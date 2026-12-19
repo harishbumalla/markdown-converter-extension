@@ -11,6 +11,7 @@ import { htmlToMarkdown } from "../src/js/converters/html.js";
 import { convertPdf } from "../src/js/converters/pdf.js";
 import { convertPptx } from "../src/js/converters/pptx.js";
 import { convertFile } from "../src/js/converters/index.js";
+import { ensurePromiseWithResolvers } from "../src/js/utils/promise.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pathToFileURL(resolve("node_modules/pdfjs-dist/build/pdf.worker.mjs")).href;
 
@@ -108,6 +109,22 @@ describe("file dispatch", () => {
   });
 });
 
+describe("Promise compatibility", () => {
+  it("provides withResolvers for runtimes that do not implement it", async () => {
+    class LegacyPromise extends Promise {}
+    Object.defineProperty(LegacyPromise, "withResolvers", { configurable: true, value: undefined });
+    ensurePromiseWithResolvers(LegacyPromise);
+
+    const { promise, resolve, reject } = LegacyPromise.withResolvers();
+    resolve("resolved");
+    await expect(promise).resolves.toBe("resolved");
+
+    const rejected = LegacyPromise.withResolvers();
+    rejected.reject(new Error("rejected"));
+    await expect(rejected.promise).rejects.toThrow("rejected");
+  });
+});
+
 describe("PDF conversion", () => {
   function makePdf(contentStream = "") {
     const objects = [
@@ -135,6 +152,17 @@ describe("PDF conversion", () => {
     const markdown = await convertPdf(pdf);
     expect(markdown).toContain("## Page 1");
     expect(markdown).toContain("PDF hello");
+  });
+
+  it("converts PDFs when Promise.withResolvers is unavailable", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(Promise, "withResolvers");
+    Object.defineProperty(Promise, "withResolvers", { configurable: true, value: undefined });
+    try {
+      await expect(convertPdf(makePdf("BT /F1 18 Tf 20 100 Td (PDF hello) Tj ET"))).resolves.toContain("PDF hello");
+    } finally {
+      if (descriptor) Object.defineProperty(Promise, "withResolvers", descriptor);
+      else delete Promise.withResolvers;
+    }
   });
 
   it("clearly identifies a PDF with no extractable text", async () => {
