@@ -1,4 +1,14 @@
-import { DEFAULT_SETTINGS, deleteBinary, getBinary, listJobs, saveHistory, saveJob } from "./utils/storage.js";
+import {
+  createHistoryEntry,
+  DEFAULT_SETTINGS,
+  deleteBinary,
+  getBinary,
+  listJobs,
+  pruneHistory,
+  readSettings,
+  saveHistory,
+  saveJob
+} from "./utils/storage.js";
 
 const OFFSCREEN_URL = "offscreen.html";
 let creatingOffscreen;
@@ -39,6 +49,117 @@ async function updateHistory(job, updates) {
   const key = `history:${job.historyId}`;
   const history = (await chrome.storage.local.get(key))[key];
   if (history) await saveHistory({ ...history, ...updates });
+}
+
+function waitForDownload(downloadId) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (error, item) => {
+      if (settled) return;
+      settled = true;
+      chrome.downloads.onChanged.removeListener(onChanged);
+      if (error) reject(error);
+      else resolve(item);
+    };
+    const onChanged = (delta) => {
+      if (delta.id !== downloadId || !["complete", "interrupted"].includes(delta.state?.current)) return;
+      chrome.downloads.search({ id: downloadId })
+        .then(([item]) => item?.state === "complete"
+          ? finish(null, item)
+          : finish(new Error(item?.error || "Chrome interrupted the download.")))
+        .catch(finish);
+    };
+    chrome.downloads.onChanged.addListener(onChanged);
+    chrome.downloads.search({ id: downloadId }).then(([item]) => {
+      if (!item) finish(new Error("Chrome could not verify the download."));
+      else if (item.state === "complete") finish(null, item);
+      else if (item.state === "interrupted") finish(new Error(item.error || "Chrome interrupted the download."));
+    }).catch(finish);
+  });
+}
+
+async function downloadAndTrack(job, url, createHistory) {
+  try {
+    const downloadId = await chrome.downloads.download({
+      url,
+      filename: job.outputFilename || `${job.filename}.md`,
+      saveAs: false,
+      conflictAction: "uniquify"
+    });
+    job.downloadId = downloadId;
+    job.status = "Downloading";
+    job.downloadStatus = "In progress";
+    await saveJob(job);
+    if (createHistory) {
+      const history = await createHistoryEntry(job, "Downloading", "In progress");
+      job.historyId = history.id;
+    }
+    await saveJob(job);
+    await updateHistory(job, { status: "Downloading", downloadStatus: "In progress", downloadId });
+
+    const item = await waitForDownload(downloadId);
+    job.status = "Saved";
+    job.downloadStatus = "Complete";
+    job.outputFilename = item.filename;
+    job.error = "";
+    job.sourceAvailable = false;
+    job.outputAvailable = false;
+    await saveJob(job);
+    await updateHistory(job, {
+      status: "Saved",
+      downloadStatus: "Complete",
+      outputFilename: item.filename,
+      downloadId,
+      error: "",
+      outputAvailable: false
+    });
+    await deleteBinary(job.id);
+    await deleteBinary(`output:${job.id}`);
+    return true;
+  } catch (error) {
+    job.status = "Failed";
+    job.downloadStatus = job.downloadId ? "Interrupted" : "Not started";
+    job.error = error instanceof Error ? error.message : "Chrome could not save the Markdown file.";
+    await saveJob(job);
+    if (createHistory && !job.historyId) {
+      const history = await createHistoryEntry(job, "Failed", job.downloadStatus, job.error);
+      job.historyId = history.id;
+    }
+    await saveJob(job);
+    await updateHistory(job, {
+      status: "Failed",
+      downloadStatus: job.downloadStatus,
+      downloadId: job.downloadId ?? null,
+      error: job.error,
+      outputAvailable: Boolean(job.outputAvailable)
+    });
+    return false;
+  }
+}
+
+async function handleOffscreenRequest(message) {
+  switch (message.type) {
+    case "OFFSCREEN_LIST_JOBS":
+      return listJobs();
+    case "OFFSCREEN_SAVE_JOB":
+      return saveJob(message.job);
+    case "OFFSCREEN_READ_SETTINGS":
+      return readSettings();
+    case "OFFSCREEN_GET_HISTORY": {
+      const key = `history:${message.id}`;
+      return (await chrome.storage.local.get(key))[key] ?? null;
+    }
+    case "OFFSCREEN_SAVE_HISTORY":
+      return saveHistory(message.entry);
+    case "OFFSCREEN_CREATE_HISTORY":
+      return createHistoryEntry(message.job, message.status, message.downloadStatus, message.error);
+    case "OFFSCREEN_PRUNE_HISTORY":
+      return pruneHistory(message.retentionDays);
+    case "OFFSCREEN_DOWNLOAD":
+      return downloadAndTrack(message.job, message.url, message.createHistory);
+    default:
+      throw new Error("Unknown offscreen request.");
+  }
 }
 
 async function recoverJobs() {
@@ -122,6 +243,13 @@ async function handleDownloadChange(delta) {
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.target === "background" && message.type?.startsWith("OFFSCREEN_")) {
+    handleOffscreenRequest(message).then(
+      (result) => sendResponse({ result }),
+      (error) => sendResponse({ error: error instanceof Error ? error.message : "Background operation failed." })
+    );
+    return true;
+  }
   if (message?.target === "offscreen" || !message?.type) return false;
   (async () => {
     if (message.type === "PROCESS_QUEUE") {

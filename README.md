@@ -37,7 +37,7 @@ Clipboard access is based on the browser's paste event (`clipboardData.files` an
 
 ## Storage and privacy
 
-Document conversion runs locally in an extension offscreen document. The popup is not the owner of the queue, so closing it does not stop active work. Chrome must remain open; work cannot continue while Chrome or the computer is shut down. Persisted queued jobs resume when the extension starts again.
+Document conversion runs locally in an extension offscreen document; the background service worker handles Chrome storage and download APIs. The popup is not the owner of the queue, so closing it does not stop active work. Chrome must remain open; work cannot continue while Chrome or the computer is shut down. Persisted queued jobs resume when the extension starts again.
 
 Job metadata, settings, history, and download identifiers are stored in `chrome.storage.local`. Source files are held in extension IndexedDB while queued and retained after a failure for retry, subject to a combined 100 MiB cap. Successfully converted originals are removed. If automatic downloads are disabled, the generated Markdown is retained locally until downloaded or cleared. History keeps filenames, format, size, date, status, output filename, download metadata, and failure details; it does not store document contents. History expires according to the selected 30-, 90- (default), or 365-day retention and is capped at 500 entries. Clear history is available in both History and Settings.
 
